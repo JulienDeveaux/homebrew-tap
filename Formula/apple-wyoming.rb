@@ -6,7 +6,6 @@ class AppleWyoming < Formula
 
   livecheck do
     url :stable
-    strategy :github_latest
   end
 
   # SpeechAnalyzer / DictationTranscriber ship with macOS 26; the package needs the Swift 6.2 toolchain.
