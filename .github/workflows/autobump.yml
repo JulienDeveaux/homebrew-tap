@@ -18,7 +18,31 @@ defaults:
     shell: bash -xeuo pipefail {0}
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      outdated: ${{ steps.livecheck.outputs.outdated }}
+    steps:
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+
+      - name: Look for new versions
+        id: livecheck
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAP_NAME: ${{ steps.set-up-homebrew.outputs.tap-name }}
+        run: |
+          brew livecheck --tap="$TAP_NAME" --json --quiet | tee "$RUNNER_TEMP/livecheck.json"
+          if grep -q '"outdated": true' "$RUNNER_TEMP/livecheck.json"; then
+            echo "outdated=true" >> "$GITHUB_OUTPUT"
+          fi
+
   autobump:
+    needs: check
+    if: needs.check.outputs.outdated == 'true'
     # macOS runner required: `brew bump --casks` audits the cask, which mounts
     # the release DMG. That extraction cannot run on Linux.
     runs-on: macos-latest
